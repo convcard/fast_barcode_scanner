@@ -163,7 +163,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             throw ScannerError.invalidArguments(call.arguments)
         }
 
-        try camera.configureSession(configuration: config)
+        try camera.reconfigure(configuration: config)
 
         return camera.previewConfiguration
     }

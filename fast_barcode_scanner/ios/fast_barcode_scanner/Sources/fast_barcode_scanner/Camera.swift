@@ -67,33 +67,37 @@ class Camera: NSObject {
             throw ScannerError.noInputDeviceForConfig(configuration)
         }
 
-        session.beginConfiguration()
+        do {
+            session.beginConfiguration()
+            // Um throw no meio deixaria a configuração aberta e o próximo startRunning derrubaria o app.
+            defer { session.commitConfiguration() }
 
-        session.inputs.forEach(session.removeInput)
+            session.inputs.forEach(session.removeInput)
 
-        let deviceInput = try AVCaptureDeviceInput(device: device)
+            let deviceInput = try AVCaptureDeviceInput(device: device)
 
-        if session.canAddInput(deviceInput) {
-            session.addInput(deviceInput)
-            self.deviceInput = deviceInput
-        } else {
-            throw ScannerError.configurationError("Could not add video device input to session")
-        }
+            if session.canAddInput(deviceInput) {
+                session.addInput(deviceInput)
+                self.deviceInput = deviceInput
+            } else {
+                throw ScannerError.configurationError("Could not add video device input to session")
+            }
 
-        // Attach scanner to the session
-        self.scanner.session = session
-        self.scanner.symbologies = configuration.codes
-        self.scanner.onDetection = { [unowned self] in
-            switch configuration.detectionMode {
-            case .pauseDetection:
-                self.scanner.stop()
-            case .pauseVideo:
-                self.stop()
-            case .continuous: break
+            // Attach scanner to the session
+            self.scanner.session = session
+            self.scanner.symbologies = configuration.codes
+            self.scanner.onDetection = { [weak self] in
+                guard let self = self else { return }
+
+                switch configuration.detectionMode {
+                case .pauseDetection:
+                    self.scanner.stop()
+                case .pauseVideo:
+                    self.stop()
+                case .continuous: break
+                }
             }
         }
-
-        session.commitConfiguration()
 
         // Find the optimal settings for the requested resolution and frame rate.
         guard let optimalFormat = captureDevice.formats.first(where: {
@@ -128,9 +132,16 @@ class Camera: NSObject {
                              textureId: 0)
     }
 
+    /// Troca de configuração na mesma fila do start/stop, para o startRunning nunca cair no meio dela.
+    func reconfigure(configuration: ScannerConfiguration) throws {
+        try sessionQueue.sync {
+            try self.configureSession(configuration: configuration)
+        }
+    }
+
     func start() throws {
         scanner.start()
-        DispatchQueue.global(qos: .background).async {
+        sessionQueue.async {
             self.session.startRunning()
             self.isSessionRunning = self.session.isRunning
         }
@@ -142,7 +153,8 @@ class Camera: NSObject {
 
     func stop() {
         torchState = captureDevice.isTorchActive
-        DispatchQueue.global(qos: .background).async {
+        // Captura forte: no dispose a câmera é solta logo depois do stop, e a sessão precisa parar mesmo assim.
+        sessionQueue.async {
             self.session.stopRunning()
             self.isSessionRunning = self.session.isRunning
         }
@@ -168,26 +180,37 @@ class Camera: NSObject {
     }
 
     // MARK: KVO and Notifications
+    private var runtimeErrorObserver: NSObjectProtocol?
+
+    // A notificação pode chegar em outra thread enquanto a câmera está sendo liberada: observer por bloco com weak self.
     func addObservers() {
-        NotificationCenter.default.addObserver(self, selector: #selector(sessionRuntimeError), name: .AVCaptureSessionRuntimeError, object: session)
+        runtimeErrorObserver = NotificationCenter.default.addObserver(forName: .AVCaptureSessionRuntimeError,
+                                                                      object: session,
+                                                                      queue: nil) { [weak self] notification in
+            self?.sessionRuntimeError(notification: notification)
+        }
     }
 
     func removeObservers() {
-        NotificationCenter.default.removeObserver(self, name: .AVCaptureSessionRuntimeError, object: session)
+        if let observer = runtimeErrorObserver {
+            NotificationCenter.default.removeObserver(observer)
+            runtimeErrorObserver = nil
+        }
     }
 
     // MARK: AVError handling
 
-    @objc
-    func sessionRuntimeError(notification: NSNotification) {
+    func sessionRuntimeError(notification: Notification) {
         guard let error = notification.userInfo?[AVCaptureSessionErrorKey] as? AVError else { return }
 
         // Try to restart, if session was running
-        if error.code == .mediaServicesWereReset && isSessionRunning {
-            sessionQueue.async {
-                self.session.startRunning()
-                self.isSessionRunning = self.session.isRunning
-            }
+        guard error.code == .mediaServicesWereReset else { return }
+
+        sessionQueue.async { [weak self] in
+            guard let self = self, self.isSessionRunning else { return }
+
+            self.session.startRunning()
+            self.isSessionRunning = self.session.isRunning
         }
     }
 }

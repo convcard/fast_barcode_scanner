@@ -121,6 +121,8 @@ class FastBarcodeScannerPlugin : FlutterPlugin, MethodCallHandler, StreamHandler
                         }
                     return
                 }
+                // Sem câmera (já liberada ou nunca criada) não há o que liberar: o dispose não é erro.
+                "dispose" -> dispose()
                 else -> {
                     val camera = this.camera ?: throw ScannerException.NotInitialized()
                     when (call.method) {
@@ -139,8 +141,10 @@ class FastBarcodeScannerPlugin : FlutterPlugin, MethodCallHandler, StreamHandler
                                 )
                             return
                         }
-                        "dispose" -> dispose()
-                        else -> result.notImplemented()
+                        else -> {
+                            result.notImplemented()
+                            return
+                        }
                     }
                 }
             }
@@ -196,7 +200,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, MethodCallHandler, StreamHandler
 
     private fun dispose() {
         camera?.also {
-            it.stopCamera()
+            it.release()
             it.flutterTextureEntry.release()
             activityBinding?.removeRequestPermissionsResultListener(it)
         }

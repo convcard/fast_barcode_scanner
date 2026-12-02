@@ -84,6 +84,7 @@ class CameraController {
 
       _onScan = _buildScanHandler(onScan);
 
+      _scanSilencerSubscription?.cancel();
       _scanSilencerSubscription = Stream.periodic(scannedCodeTimeout).listen((event) {
         final scanTime = _lastScanTime;
         if (scanTime != null && DateTime.now().difference(scanTime) > scannedCodeTimeout) {
@@ -109,18 +110,19 @@ class CameraController {
     }
   }
 
+  /// Falha do lado nativo ao liberar (câmera nunca iniciada, já liberada) não interessa a quem está saindo da tela:
+  /// o estado volta para não inicializado de qualquer jeito, para a próxima tela iniciar a câmera do zero.
   Future<void> dispose() async {
     try {
       await _platform.dispose();
-      state.value = const ScannerState.uninitialized();
-      eventNotifier.value = ScannerEvent.uninitialized;
-      _scanSilencerSubscription?.cancel();
-    } on Error catch (error) {
-      state.value = state.value.withError(error);
-      eventNotifier.value = ScannerEvent.error;
     } catch (error) {
-      rethrow;
+      print('[FAST_BARCODE_SCANNER] dispose error $error');
     }
+
+    _scanSilencerSubscription?.cancel();
+    _scanSilencerSubscription = null;
+    state.value = const ScannerState.uninitialized();
+    eventNotifier.value = ScannerEvent.uninitialized;
   }
 
   Future<void> pauseCamera() async {
