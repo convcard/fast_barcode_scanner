@@ -1,5 +1,5 @@
 import 'package:fast_barcode_scanner_example/scan_history.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -45,7 +45,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             subtitle: Text(scan.type.name),
           );
         },
-        separatorBuilder: (_, __) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const Divider(height: 1),
         itemCount: history.scans.length,
       ),
     );

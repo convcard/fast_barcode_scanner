@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:fast_barcode_scanner/fast_barcode_scanner.dart';
 import 'package:fast_barcode_scanner_platform_interface/fast_barcode_scanner_platform_interface.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart';
 
 class ScannerState {
@@ -231,7 +231,7 @@ class CameraController {
 
   Future<List<Barcode>?> scanImage(ImageSource source) async {
     try {
-      return _platform.scanImage(source);
+      return await _platform.scanImage(source);
     } catch (error) {
       return null;
     }

@@ -5,8 +5,8 @@ repository: https://github.com/jhoogstraat/fast_barcode_scanner
 version: 4.0.0-dev.0
 
 environment:
-  sdk: ^3.9.2
-  flutter: ^3.35.5
+  sdk: ^3.14.0
+  flutter: ^3.50.1
 
 dependencies:
   flutter:
@@ -16,4 +16,4 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0

@@ -13,7 +13,6 @@ export 'package:fast_barcode_scanner_platform_interface/fast_barcode_scanner_pla
         Framerate,
         DetectionMode,
         CameraPosition,
-        CameraInformation,
         ApiMode,
         OnDetectionHandler;
 

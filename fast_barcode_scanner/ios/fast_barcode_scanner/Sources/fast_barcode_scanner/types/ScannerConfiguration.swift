@@ -87,7 +87,6 @@ let avMetadataObjectTypes: [String: AVMetadataObject.ObjectType] =
         ]
 
 // Flutter -> Vision
-@available(iOS 11, *)
 let vnBarcodeSymbols: [String: VNBarcodeSymbology] =
         [
             "aztec": .aztec,
@@ -110,7 +109,6 @@ let flutterMetadataObjectTypes = Dictionary(uniqueKeysWithValues: avMetadataObje
 })
 
 // Vision -> Flutter
-@available(iOS 11, *)
 let flutterVNSymbols = Dictionary(uniqueKeysWithValues: vnBarcodeSymbols.map {
     ($1, $0)
 })

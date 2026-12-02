@@ -8,7 +8,6 @@ protocol ImagePicker {
     func show(over viewController: UIViewController)
 }
 
-@available(iOS 14, *)
 class PHImagePicker: ImagePicker, PHPickerViewControllerDelegate {
 
     let resultHandler: ResultHandler
@@ -45,30 +44,5 @@ class PHImagePicker: ImagePicker, PHPickerViewControllerDelegate {
 
             self.resultHandler(object as? UIImage)
         }
-    }
-}
-
-class UIImagePicker: NSObject, ImagePicker, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
-
-    init(resultHandler: @escaping ResultHandler) {
-        self.resultHandler = resultHandler
-    }
-
-    var resultHandler: ResultHandler
-
-    func show(over viewController: UIViewController) {
-        let picker = UIImagePickerController()
-        picker.delegate = self
-        viewController.present(picker, animated: true)
-    }
-
-    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-        picker.dismiss(animated: true)
-        resultHandler(info[.originalImage] as? UIImage)
-    }
-
-    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-        picker.dismiss(animated: true)
-        resultHandler(nil)
     }
 }

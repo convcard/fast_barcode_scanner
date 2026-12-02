@@ -3,7 +3,7 @@ import 'package:fast_barcode_scanner_example/configure_screen/configure_screen.d
 import 'package:fast_barcode_scanner_example/scan_history.dart';
 import 'package:fast_barcode_scanner_example/scanning_screen/scans_counter.dart';
 import 'package:fast_barcode_scanner_example/utils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ScanningScreen extends StatefulWidget {
   const ScanningScreen({
@@ -216,7 +216,7 @@ class _ScanningScreenState extends State<ScanningScreen> {
                                 final config = cam.state.value.scannerConfig;
                                 if (config != null) {
                                   // swallow errors
-                                  cam.pauseCamera().catchError((_, __) {});
+                                  cam.pauseCamera().catchError((_, _) {});
 
                                   await Navigator.push(
                                     context,

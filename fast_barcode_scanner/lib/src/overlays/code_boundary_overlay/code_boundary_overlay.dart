@@ -1,6 +1,6 @@
 import 'package:fast_barcode_scanner/fast_barcode_scanner.dart';
 import 'package:fast_barcode_scanner/src/overlays/code_boundary_overlay/code_border_painter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 typedef CodeBorderPaintBuilder = Paint Function(Barcode code);
 typedef CodeValueDisplayBuilder = CodeValueDisplay? Function(Barcode code);
@@ -10,7 +10,7 @@ class CodeBoundaryOverlay extends StatefulWidget {
   final CodeBorderPaintBuilder? codeBorderPaintBuilder;
   final CodeValueDisplayBuilder? codeValueDisplayBuilder;
 
-  const CodeBoundaryOverlay({Key? key, this.codeBorderPaintBuilder, this.codeValueDisplayBuilder}) : super(key: key);
+  const CodeBoundaryOverlay({super.key, this.codeBorderPaintBuilder, this.codeValueDisplayBuilder});
 
   @override
   State<CodeBoundaryOverlay> createState() => _CodeBoundaryOverlayState();
@@ -62,14 +62,14 @@ class BasicBarcodeValueDisplay extends CodeValueDisplay {
 
   BasicBarcodeValueDisplay({
     required this.text,
-    required Color color,
-    CodeValueDisplayLocation location = CodeValueDisplayLocation.centerBottom,
+    required super.color,
+    super.location,
     CodeBorderPaintBuilder? customBarcodePaintSelector,
     this.fontSize = 16.0,
     this.backgroundColor = Colors.white,
     this.fontWeight = FontWeight.w600,
     this.fontFamily = "Roboto",
-  }) : super(location: location, color: color);
+  });
 
   @override
   TextSpan get textSpan => TextSpan(

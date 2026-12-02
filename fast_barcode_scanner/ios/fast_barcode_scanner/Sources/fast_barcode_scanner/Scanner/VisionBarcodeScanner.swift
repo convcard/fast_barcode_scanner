@@ -2,10 +2,8 @@ import Flutter
 import AVFoundation
 import Vision
 
-@available(iOS 11.0, *)
 typealias VisionBarcodeCornerPointConverter = (VNBarcodeObservation) -> [[Int]]?
 
-@available(iOS 11.0, *)
 class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSampleBufferDelegate {
     typealias ErrorHandler = (FlutterError?) -> Void
 
@@ -22,9 +20,7 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
             attributes: [], autoreleaseFrequency: .workItem)
     private lazy var visionBarcodesRequests: [VNDetectBarcodesRequest]! = {
         let request = VNDetectBarcodesRequest(completionHandler: handleVisionRequestUpdate)
-        if #available(iOS 15, *) {
-            request.revision = VNDetectBarcodesRequestRevision2
-        }
+        request.revision = VNDetectBarcodesRequestRevision2
         return [request]
     }()
 
@@ -144,7 +140,6 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
     }
 }
 
-@available(iOS 11.0, *)
 extension VNBarcodeObservation {
     var pointList: [[Int]] {
         get {

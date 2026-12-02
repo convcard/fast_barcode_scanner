@@ -1,5 +1,5 @@
 import 'package:fast_barcode_scanner/fast_barcode_scanner.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BarcodeTypeSelector extends StatefulWidget {
   const BarcodeTypeSelector(this._config, {super.key});
@@ -50,7 +50,7 @@ class _BarcodeTypeSelectorState extends State<BarcodeTypeSelector> {
             },
           );
         },
-        separatorBuilder: (_, __) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const Divider(height: 1),
         itemCount: BarcodeType.values.length,
       ),
     );

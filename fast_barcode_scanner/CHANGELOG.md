@@ -1,3 +1,8 @@
+## 5.0.0
+- Suporte flutter 3.50.1 (Dart 3.14), Java 25, compileSdk 37 e iOS mínimo 15.0
+- Android com Gradle KTS (AGP 9) e CameraX 1.7.0; iOS com Swift Package Manager
+- Seletor de imagem do iOS usa o view controller do registrar (compatível com UIScene)
+
 ## 4.0.0
 - Suporte flutter 3.35.5
 
