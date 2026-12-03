@@ -1,7 +1,7 @@
 import 'package:fast_barcode_scanner/fast_barcode_scanner.dart';
 import 'package:fast_barcode_scanner_platform_interface/fast_barcode_scanner_platform_interface.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 typedef ErrorCallback = Widget Function(BuildContext context, Object? error);
@@ -55,6 +55,12 @@ class BarcodeCameraState extends State<BarcodeCamera> {
   final cameraController = CameraController.shared;
 
   @override
+  void initState() {
+    super.initState();
+    cameraController.eventNotifier.addListener(onScannerEvent);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
 
@@ -70,11 +76,20 @@ class BarcodeCameraState extends State<BarcodeCamera> {
             api: widget.api,
           );
 
-    configurationFuture
-        .whenComplete(() => setState(() => _opacity = 1.0))
-        .onError((error, stackTrace) => setState(() => showingError = true));
+    // A câmera pode terminar de iniciar depois que a tela já foi fechada: setState sem mounted quebra em release.
+    configurationFuture.then(
+      (_) {
+        if (mounted) setState(() => _opacity = 1.0);
+      },
+      onError: (Object error) {
+        if (!mounted) return;
 
-    cameraController.eventNotifier.addListener(onScannerEvent);
+        setState(() {
+          _opacity = 1.0;
+          showingError = true;
+        });
+      },
+    );
   }
 
   void onScannerEvent() {

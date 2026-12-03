@@ -1,5 +1,5 @@
 import 'package:fast_barcode_scanner/fast_barcode_scanner.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The MaterialFinderPainter draws a box around the [rectOfInterest] as well as
 /// an optional "scan line" as a guide for the user to locate the desired code

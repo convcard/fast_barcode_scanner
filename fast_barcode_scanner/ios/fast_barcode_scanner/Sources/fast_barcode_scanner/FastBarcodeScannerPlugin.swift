@@ -1,11 +1,11 @@
 import Flutter
 import AVFoundation
 
-@available(iOS 11.0, *)
 public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     let commandChannel: FlutterMethodChannel
     let barcodeEventChannel: FlutterEventChannel
     let factory: PreviewViewFactory
+    weak var registrar: FlutterPluginRegistrar?
 
     var camera: Camera?
     var picker: ImagePicker?
@@ -31,6 +31,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                 events: barcodeEventChannel,
                 factory: PreviewViewFactory())
 
+        instance.registrar = registrar
         registrar.register(instance.factory, withId: "fast_barcode_scanner.preview")
         registrar.addMethodCallDelegate(instance, channel: commandChannel)
         barcodeEventChannel.setStreamHandler(instance)
@@ -162,16 +163,12 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             throw ScannerError.invalidArguments(call.arguments)
         }
 
-        try camera.configureSession(configuration: config)
+        try camera.reconfigure(configuration: config)
 
         return camera.previewConfiguration
     }
 
     func analyzeImage(args: Any?, on resultHandler: @escaping (Any?) -> Void) throws {
-        guard #available(iOS 11, *) else {
-            throw ScannerError.minimumTarget
-        }
-
         let visionResultHandler: BarcodeScanner.ResultHandler = { result in
             resultHandler(result)
         }
@@ -192,10 +189,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             let scanner = VisionBarcodeScanner(cornerPointConverter: { _ in [] }, confidence: 0.6, resultHandler: visionResultHandler, errorHandler: visionErrorHandler)
             scanner.process(cgImage)
         } else {
-            guard
-
-                    let root = UIApplication.shared.delegate?.window??.rootViewController
-                    else {
+            guard let root = registrar?.viewController else {
                 return resultHandler(nil)
             }
 
@@ -211,12 +205,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                 scanner.process(cgImage)
             }
 
-            if #available(iOS 14, *) {
-                picker = PHImagePicker(resultHandler: imagePickerResultHandler)
-            } else {
-                picker = UIImagePicker(resultHandler: imagePickerResultHandler)
-            }
-
+            picker = PHImagePicker(resultHandler: imagePickerResultHandler)
             picker!.show(over: root)
         }
 

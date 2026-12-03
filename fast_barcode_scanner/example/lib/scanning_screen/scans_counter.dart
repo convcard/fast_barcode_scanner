@@ -1,7 +1,7 @@
 import 'package:fast_barcode_scanner/fast_barcode_scanner.dart';
 import 'package:fast_barcode_scanner_example/history_screen/history_screen.dart';
 import 'package:fast_barcode_scanner_example/scan_history.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ScansCounter extends StatefulWidget {
   const ScansCounter({super.key});

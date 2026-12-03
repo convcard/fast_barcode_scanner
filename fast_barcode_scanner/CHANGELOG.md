@@ -1,3 +1,13 @@
+## 5.0.0
+- Suporte flutter 3.50.1 (Dart 3.14), Java 25, compileSdk 37 e iOS mínimo 15.0
+- Android com Gradle KTS (AGP 9) e CameraX 1.7.0; iOS com Swift Package Manager
+- Seletor de imagem do iOS usa o view controller do registrar (compatível com UIScene)
+- Android: `dispose` repetido ou com a câmera ainda iniciando não lança mais `NOT_INITIALIZED` e libera a textura
+- Android: aparelho sem câmera ou câmera indisponível devolve erro em vez de fechar o app; câmera não liga se a tela fechou durante o carregamento
+- iOS: sessão da câmera iniciada, parada e configurada na mesma fila (crash do `startRunning` entre `beginConfiguration` e `commitConfiguration`)
+- `dispose` não lança mais erro e `BarcodeCamera` não chama `setState` depois de fechada
+- `CameraController`: falha que não é `Error` (ex.: câmera sem permissão) vira estado de erro em vez de exceção solta; trava de configuração sempre liberada
+
 ## 4.0.0
 - Suporte flutter 3.35.5
 

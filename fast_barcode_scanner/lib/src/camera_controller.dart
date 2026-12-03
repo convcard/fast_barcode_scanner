@@ -2,14 +2,15 @@ import 'dart:async';
 
 import 'package:fast_barcode_scanner/fast_barcode_scanner.dart';
 import 'package:fast_barcode_scanner_platform_interface/fast_barcode_scanner_platform_interface.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart';
 
 class ScannerState {
   final PreviewConfiguration? cameraInformation;
   final ScannerConfiguration? scannerConfig;
   final bool torch;
-  final Error? error;
+  /// Falha da câmera (inclusive PlatformException, como câmera sem permissão).
+  final Object? error;
 
   bool get isInitialized => scannerConfig != null && cameraInformation != null;
 
@@ -21,7 +22,7 @@ class ScannerState {
     return ScannerState(cameraInformation, scannerConfig, active, error);
   }
 
-  ScannerState withError(Error error) {
+  ScannerState withError(Object error) {
     return ScannerState(null, null, torch, error);
   }
 
@@ -84,6 +85,7 @@ class CameraController {
 
       _onScan = _buildScanHandler(onScan);
 
+      _scanSilencerSubscription?.cancel();
       _scanSilencerSubscription = Stream.periodic(scannedCodeTimeout).listen((event) {
         final scanTime = _lastScanTime;
         if (scanTime != null && DateTime.now().difference(scanTime) > scannedCodeTimeout) {
@@ -99,39 +101,36 @@ class CameraController {
       state.value = ScannerState(cameraInfo, scanner, false, null);
       eventNotifier.value = ScannerEvent.resumed;
       print('[FAST_BARCODE_SCANNER] initialized');
-    } on Error catch (error) {
+    } catch (error) {
+      // Câmera negada ou indisponível vira estado de erro (o BarcodeCamera mostra o errorBuilder), não exceção solta.
       print('[FAST_BARCODE_SCANNER] init error $error');
       state.value = state.value.withError(error);
       eventNotifier.value = ScannerEvent.error;
-    } catch (error) {
-      print('[FAST_BARCODE_SCANNER] init fatal error $error');
-      rethrow;
     }
   }
 
+  /// Falha do lado nativo ao liberar (câmera nunca iniciada, já liberada) não interessa a quem está saindo da tela:
+  /// o estado volta para não inicializado de qualquer jeito, para a próxima tela iniciar a câmera do zero.
   Future<void> dispose() async {
     try {
       await _platform.dispose();
-      state.value = const ScannerState.uninitialized();
-      eventNotifier.value = ScannerEvent.uninitialized;
-      _scanSilencerSubscription?.cancel();
-    } on Error catch (error) {
-      state.value = state.value.withError(error);
-      eventNotifier.value = ScannerEvent.error;
     } catch (error) {
-      rethrow;
+      print('[FAST_BARCODE_SCANNER] dispose error $error');
     }
+
+    _scanSilencerSubscription?.cancel();
+    _scanSilencerSubscription = null;
+    state.value = const ScannerState.uninitialized();
+    eventNotifier.value = ScannerEvent.uninitialized;
   }
 
   Future<void> pauseCamera() async {
     try {
       await _platform.stop();
       eventNotifier.value = ScannerEvent.paused;
-    } on Error catch (error) {
+    } catch (error) {
       state.value = state.value.withError(error);
       eventNotifier.value = ScannerEvent.error;
-    } catch (error) {
-      rethrow;
     }
   }
 
@@ -139,33 +138,27 @@ class CameraController {
     try {
       await _platform.start();
       eventNotifier.value = ScannerEvent.resumed;
-    } on Error catch (error) {
+    } catch (error) {
       state.value = state.value.withError(error);
       eventNotifier.value = ScannerEvent.error;
-    } catch (error) {
-      rethrow;
     }
   }
 
   Future<void> pauseScanner() async {
     try {
       await _platform.stopDetector();
-    } on Error catch (error) {
+    } catch (error) {
       state.value = state.value.withError(error);
       eventNotifier.value = ScannerEvent.error;
-    } catch (error) {
-      rethrow;
     }
   }
 
   Future<void> resumeScanner() async {
     try {
       await _platform.startDetector();
-    } on Error catch (error) {
+    } catch (error) {
       state.value = state.value.withError(error);
       eventNotifier.value = ScannerEvent.error;
-    } catch (error) {
-      rethrow;
     }
   }
 
@@ -179,14 +172,12 @@ class CameraController {
     try {
       final torchState = await _platform.toggleTorch();
       state.value = state.value.withTorch(torchState);
-    } on Error catch (error) {
+    } catch (error) {
       state.value = state.value.withError(error);
       eventNotifier.value = ScannerEvent.error;
-    } catch (error) {
-      rethrow;
+    } finally {
+      _isConfiguringLock = false;
     }
-
-    _isConfiguringLock = false;
 
     return state.value.torch;
   }
@@ -219,19 +210,17 @@ class CameraController {
       _onScan = _buildScanHandler(onScan);
 
       state.value = ScannerState(preview, scanner, state.value.torch, null);
-    } on Error catch (error) {
+    } catch (error) {
       state.value = state.value.withError(error);
       eventNotifier.value = ScannerEvent.error;
-    } catch (error) {
-      rethrow;
+    } finally {
+      _isConfiguringLock = false;
     }
-
-    _isConfiguringLock = false;
   }
 
   Future<List<Barcode>?> scanImage(ImageSource source) async {
     try {
-      return _platform.scanImage(source);
+      return await _platform.scanImage(source);
     } catch (error) {
       return null;
     }

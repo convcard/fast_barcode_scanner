@@ -48,6 +48,7 @@ class Camera(
 
     /* State */
     private var isInitialized = false
+    private var isReleased = false
     private val isRunning: Boolean
         get() = cameraProvider.isBound(preview)
     val torchState: Boolean
@@ -90,7 +91,8 @@ class Camera(
             .build()
 
         barcodeScanner = MLKitBarcodeScanner(options, { codes ->
-            if (codes.isNotEmpty()) {
+            // Leitura que termina depois do release chamaria stopCamera numa câmera já liberada.
+            if (codes.isNotEmpty() && !isReleased) {
                 if (scannerConfiguration.mode == DetectionMode.pauseDetection) {
                     stopDetector()
                 } else if (scannerConfiguration.mode == DetectionMode.pauseVideo) {
@@ -145,11 +147,22 @@ class Camera(
         val cameraProviderFuture = ProcessCameraProvider.getInstance(activity)
 
         val loadingCompleter = TaskCompletionSource<PreviewConfiguration>()
+        // Falha aqui roda fora do MethodChannel (aparelho sem câmera, câmera ocupada): sem o catch derruba o app.
         cameraProviderFuture.addListener({
-            cameraProvider = cameraProviderFuture.get()
-            isInitialized = true
-            bindCameraUseCases()
-            loadingCompleter.setResult(getPreviewConfiguration())
+            try {
+                // Tela fechada enquanto a câmera carregava: não liga a câmera de uma tela que não existe mais.
+                if (isReleased) throw ScannerException.NotInitialized()
+
+                cameraProvider = cameraProviderFuture.get()
+                isInitialized = true
+                bindCameraUseCases()
+                loadingCompleter.setResult(getPreviewConfiguration())
+            } catch (e: Exception) {
+                release()
+                loadingCompleter.setException(
+                    e as? ScannerException ?: ScannerException.ConfigurationException(e)
+                )
+            }
         }, ContextCompat.getMainExecutor(activity))
 
         return loadingCompleter.task
@@ -184,6 +197,9 @@ class Camera(
 
         // Selector and UseCases need to be rebuild when rebinding them
         buildSelectorAndUseCases()
+
+        if (!cameraProvider.hasCamera(cameraSelector))
+            throw ScannerException.NoInputDeviceForConfig(scannerConfiguration)
 
         // As required by CameraX, unbinds all use cases before trying to re-bind any of them.
         cameraProvider.unbindAll()
@@ -224,6 +240,16 @@ class Camera(
         }
 
         cameraProvider.unbindAll()
+    }
+
+    /** Libera a câmera sem lançar erro, inclusive se ela ainda estiver carregando ou nunca tiver ligado. */
+    fun release() {
+        isReleased = true
+
+        if (isInitialized) {
+            isInitialized = false
+            cameraProvider.unbindAll()
+        }
     }
 
     fun startDetector() {
