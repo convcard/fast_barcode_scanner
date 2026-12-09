@@ -1,3 +1,7 @@
+## 5.0.1
+- iOS: prévia ligada à sessão da câmera na mesma fila do start/stop (crash do `startRunning` entre `beginConfiguration` e `commitConfiguration` ao abrir a tela)
+- `CameraController`: `initialize` e `dispose` em fila; com a câmera já iniciada o `initialize` reconfigura (tela aberta enquanto a anterior liberava a câmera dava `ALREADY_INITIALIZED` no Android)
+
 ## 5.0.0
 - Suporte flutter 3.50.1 (Dart 3.14), Java 25, compileSdk 37 e iOS mínimo 15.0
 - Android com Gradle KTS (AGP 9) e CameraX 1.7.0; iOS com Swift Package Manager

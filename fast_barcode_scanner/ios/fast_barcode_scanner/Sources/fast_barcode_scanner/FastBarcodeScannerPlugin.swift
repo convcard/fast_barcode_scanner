@@ -105,7 +105,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         let camera = try Camera(configuration: configuration, scanner: scanner)
 
         // AVCaptureVideoPreviewLayer shows the current camera's session
-        factory.session = camera.session
+        factory.camera = camera
 
         try camera.start()
 

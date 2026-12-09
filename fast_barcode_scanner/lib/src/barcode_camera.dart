@@ -64,17 +64,16 @@ class BarcodeCameraState extends State<BarcodeCamera> {
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    final configurationFuture = cameraController.state.value.isInitialized
-        ? cameraController.configure(types: widget.types, mode: widget.mode, position: widget.position, onScan: widget.onScan)
-        : cameraController.initialize(
-            types: widget.types,
-            resolution: widget.resolution,
-            framerate: widget.framerate,
-            mode: widget.mode,
-            position: widget.position,
-            onScan: widget.onScan,
-            api: widget.api,
-          );
+    // O initialize reconfigura a câmera compartilhada quando ela já está iniciada.
+    final configurationFuture = cameraController.initialize(
+      types: widget.types,
+      resolution: widget.resolution,
+      framerate: widget.framerate,
+      mode: widget.mode,
+      position: widget.position,
+      onScan: widget.onScan,
+      api: widget.api,
+    );
 
     // A câmera pode terminar de iniciar depois que a tela já foi fechada: setState sem mounted quebra em release.
     configurationFuture.then(

@@ -55,6 +55,16 @@ class CameraController {
   /// Locks while the platfrom is configuring the camera.
   bool _isConfiguringLock = false;
 
+  /// Fila do initialize/dispose: a câmera é compartilhada, e uma tela que abre enquanto a anterior ainda libera a
+  /// câmera chamava o init antes do dispose terminar (ALREADY_INITIALIZED no Android).
+  Future<void> _lifecycle = Future.value();
+
+  Future<void> _enqueueLifecycle(Future<void> Function() action) {
+    final result = _lifecycle.then((_) => action());
+    _lifecycle = result.catchError((_) {});
+    return result;
+  }
+
   /// User-defined handler that is called on barcode detection.
   OnDetectionHandler? _onScan;
 
@@ -78,7 +88,25 @@ class CameraController {
     required DetectionMode mode,
     required ApiMode api,
     OnDetectionHandler? onScan,
-  }) async {
+  }) {
+    return _enqueueLifecycle(() => _initialize(types, resolution, framerate, position, mode, api, onScan));
+  }
+
+  Future<void> _initialize(
+    List<BarcodeType> types,
+    Resolution resolution,
+    Framerate framerate,
+    CameraPosition position,
+    DetectionMode mode,
+    ApiMode api,
+    OnDetectionHandler? onScan,
+  ) async {
+    // A decisão entre iniciar e reconfigurar é tomada na fila, depois do dispose pendente da tela anterior.
+    if (state.value.isInitialized) {
+      await configure(types: types, resolution: resolution, framerate: framerate, mode: mode, position: position, onScan: onScan);
+      return;
+    }
+
     try {
       print('[FAST_BARCODE_SCANNER] init');
       final cameraInfo = await _platform.init(types, resolution, framerate, mode, position, api);
@@ -111,7 +139,11 @@ class CameraController {
 
   /// Falha do lado nativo ao liberar (câmera nunca iniciada, já liberada) não interessa a quem está saindo da tela:
   /// o estado volta para não inicializado de qualquer jeito, para a próxima tela iniciar a câmera do zero.
-  Future<void> dispose() async {
+  Future<void> dispose() {
+    return _enqueueLifecycle(_dispose);
+  }
+
+  Future<void> _dispose() async {
     try {
       await _platform.dispose();
     } catch (error) {

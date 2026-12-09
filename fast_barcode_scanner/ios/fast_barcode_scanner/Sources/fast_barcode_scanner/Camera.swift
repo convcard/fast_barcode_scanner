@@ -139,6 +139,14 @@ class Camera: NSObject {
         }
     }
 
+    /// Ligar a prévia à sessão também configura a sessão (cria a conexão da camada): na mesma fila do start/stop,
+    /// para o startRunning nunca cair no meio dela.
+    func attachPreview(_ layer: AVCaptureVideoPreviewLayer) {
+        sessionQueue.sync {
+            layer.session = self.session
+        }
+    }
+
     func start() throws {
         scanner.start()
         sessionQueue.async {
