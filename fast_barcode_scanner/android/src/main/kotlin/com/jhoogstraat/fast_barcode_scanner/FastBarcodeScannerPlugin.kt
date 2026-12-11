@@ -176,8 +176,9 @@ class FastBarcodeScannerPlugin : FlutterPlugin, MethodCallHandler, StreamHandler
 
     @SuppressLint("UnsafeOptInUsageError")
     private fun initialize(configuration: HashMap<String, Any>): Task<PreviewConfiguration> {
+        // Câmera que ficou do lado nativo (ex.: o dispose da tela anterior não chegou): a tela nova assume a câmera.
         if (this.camera != null)
-            throw ScannerException.AlreadyInitialized()
+            dispose()
 
         val pluginBinding = this.pluginBinding ?: throw ScannerException.ActivityNotConnected()
         val activityBinding = this.activityBinding ?: throw ScannerException.ActivityNotConnected()
