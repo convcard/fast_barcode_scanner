@@ -62,8 +62,9 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     }
 
     func initialize(args: Any?) throws -> PreviewConfiguration {
-        guard camera == nil else {
-            throw ScannerError.alreadyInitialized
+        // Câmera que ficou do lado nativo (ex.: o dispose da tela anterior não chegou): a tela nova assume a câmera.
+        if camera != nil {
+            dispose()
         }
 
         guard let configuration = ScannerConfiguration(args) else {

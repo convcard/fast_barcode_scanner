@@ -1,3 +1,6 @@
+## 5.0.2
+- `init` com uma câmera ainda aberta do lado nativo libera a anterior e inicia de novo, em vez de devolver `ALREADY_INITIALIZED`
+
 ## 5.0.1
 - iOS: prévia ligada à sessão da câmera na mesma fila do start/stop (crash do `startRunning` entre `beginConfiguration` e `commitConfiguration` ao abrir a tela)
 - `CameraController`: `initialize` e `dispose` em fila; com a câmera já iniciada o `initialize` reconfigura (tela aberta enquanto a anterior liberava a câmera dava `ALREADY_INITIALIZED` no Android)
