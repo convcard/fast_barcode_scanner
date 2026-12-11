@@ -1,4 +1,5 @@
 import AVFoundation
+import QuartzCore
 
 class Camera: NSObject {
 
@@ -140,10 +141,13 @@ class Camera: NSObject {
     }
 
     /// Ligar a prévia à sessão também configura a sessão (cria a conexão da camada): na mesma fila do start/stop,
-    /// para o startRunning nunca cair no meio dela.
+    /// para o startRunning nunca cair no meio dela. Assíncrono: com `sync`, a thread principal esperava o startRunning
+    /// (0,5 a 2 s) e a tela congelava ao abrir a câmera. O `CATransaction` confirma a mudança da camada fora da main.
     func attachPreview(_ layer: AVCaptureVideoPreviewLayer) {
-        sessionQueue.sync {
+        sessionQueue.async {
+            CATransaction.begin()
             layer.session = self.session
+            CATransaction.commit()
         }
     }
 

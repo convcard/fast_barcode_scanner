@@ -1,3 +1,6 @@
+## 5.0.3
+- iOS: a prévia é ligada à sessão sem a thread principal esperar o `startRunning` (a tela congelava ao abrir a câmera)
+
 ## 5.0.2
 - `init` com uma câmera ainda aberta do lado nativo libera a anterior e inicia de novo, em vez de devolver `ALREADY_INITIALIZED`
 
